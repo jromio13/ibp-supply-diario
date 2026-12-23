@@ -146,43 +146,54 @@ export async function descobrirNivel(
       sugestoes,
     };
   }
-  const select = niveis.flatMap((nivel) => camposDoNivel(config, nivel));
-  const url = montarUrl(base, config.area, {
-    $select: select.join(","),
-    $top: "40",
-    $format: "json",
-  });
-  const resposta = await buscador(url);
-  if (resposta.status !== 200) {
-    return { ok: false, motivo: mensagemHttp(resposta, propriedades) };
-  }
-  const registros = extrairRegistros(resposta.json);
-  const duracoes = niveis.map((nivel) => {
-    const dias = registros
+  const duracoes: Array<{ nivel: number; mediana: number | null; amostras: number; motivo?: string }> = [];
+  for (const nivel of niveis) {
+    const url = montarUrl(base, config.area, {
+      $select: camposDoNivel(config, nivel).join(","),
+      $top: "40",
+      $format: "json",
+    });
+    const resposta = await buscador(url);
+    if (resposta.status !== 200) {
+      const motivo = mensagemHttp(resposta, propriedades);
+      if (resposta.status === 0 || resposta.status === 401 || resposta.status === 403) {
+        return { ok: false, motivo };
+      }
+      duracoes.push({ nivel, mediana: null, amostras: 0, motivo });
+      continue;
+    }
+    const dias = extrairRegistros(resposta.json)
       .map((registro) => duracaoDias(registro, config, nivel))
       .filter((dia): dia is number => dia !== null);
-    return { nivel, mediana: dias.length > 0 ? mediana(dias) : null, amostras: dias.length };
-  });
-  const escolhido = duracoes.find(
-    (item) => item.mediana !== null && item.mediana >= config.periodo.diasMin && item.mediana <= config.periodo.diasMax,
-  );
-  if (!escolhido) {
-    const resumo = duracoes
-      .map((item) => `${config.periodo.prefixo}${item.nivel}: ${item.mediana === null ? "sem amostra" : `${item.mediana.toFixed(1)} dias`}`)
-      .join("; ");
-    return {
-      ok: false,
-      motivo: `Nenhum nível de ${config.periodo.prefixo} tem balde entre ${config.periodo.diasMin} e ${config.periodo.diasMax} dias. ${resumo}.`,
-    };
+    const medianaNivel = dias.length > 0 ? mediana(dias) : null;
+    if (
+      medianaNivel !== null &&
+      medianaNivel >= config.periodo.diasMin &&
+      medianaNivel <= config.periodo.diasMax
+    ) {
+      if (kv) {
+        await kv.put(CACHE_NIVEL, {
+          area: config.area,
+          prefixo: config.periodo.prefixo,
+          nivel,
+        });
+      }
+      return { ok: true, nivel };
+    }
+    duracoes.push({ nivel, mediana: medianaNivel, amostras: dias.length });
   }
-  if (kv) {
-    await kv.put(CACHE_NIVEL, {
-      area: config.area,
-      prefixo: config.periodo.prefixo,
-      nivel: escolhido.nivel,
-    });
-  }
-  return { ok: true, nivel: escolhido.nivel };
+  const resumo = duracoes
+    .map((item) => {
+      const medida = item.mediana === null ? "sem amostra" : `${item.mediana.toFixed(1)} dias`;
+      return item.motivo
+        ? `${config.periodo.prefixo}${item.nivel}: ${item.motivo}`
+        : `${config.periodo.prefixo}${item.nivel}: ${medida}`;
+    })
+    .join("; ");
+  return {
+    ok: false,
+    motivo: `Nenhum nível de ${config.periodo.prefixo} tem balde entre ${config.periodo.diasMin} e ${config.periodo.diasMax} dias. ${resumo}.`,
+  };
 }
 
 export async function consultar(input: {

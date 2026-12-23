@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -85,6 +85,7 @@ export function carregarConfig(): { config: IbpConfig } | { erro: string } {
 }
 
 export function carregarAmbiente(config: IbpConfig): ConfigPronta {
+  carregarArquivoEnv();
   const host = limpar(process.env.IBP_HOST);
   const usuario = limpar(process.env.IBP_USER);
   const senha = process.env.IBP_PASSWORD ?? "";
@@ -121,6 +122,18 @@ export function redigir(texto: string, segredos: Array<string | undefined>): str
 
 function limpar(valor: string | undefined): string {
   return valor?.trim() ?? "";
+}
+
+function carregarArquivoEnv(): void {
+  for (const nome of [".env.local", ".env"]) {
+    const caminho = join(RAIZ, nome);
+    if (!existsSync(caminho)) continue;
+    try {
+      process.loadEnvFile(caminho);
+    } catch {
+      // Um arquivo ilegível não esconde a variável que já está no ambiente.
+    }
+  }
 }
 
 function normalizarHost(host: string): string {
