@@ -1,0 +1,53 @@
+{
+  "servico": "PLANNING_DATA_API_SRV",
+  "area": "GBSUPPLY",
+  "caminho": "/sap/opu/odata/IBP",
+  "fuso": "America/Sao_Paulo",
+  "periodo": {
+    "prefixo": "PERIODID",
+    "niveis": [0, 1, 2, 3, 4, 5, 6],
+    "diasMin": 28,
+    "diasMax": 31
+  },
+  "unidade": {
+    "campo": "UOMTOID",
+    "alvo": "1BU",
+    "grafias": ["1BU", "1bu"]
+  },
+  "versao": {
+    "campo": "VERSIONID",
+    "oficial": "BASELINE",
+    "comparacao": "VERSAO08"
+  },
+  "tipoMaterial": {
+    "campo": "MATTYPEID",
+    "acabado": ["FERT"],
+    "insumos": ["ROH", "HALB"]
+  },
+  "atributoQuebra": "CATID",
+  "combinacao": "media",
+  "sufixo": "%",
+  "top": 5000,
+  "maxPaginas": 20,
+  "blocos": [
+    {
+      "titulo": "Percentual de atendimento da demanda",
+      "keyFigure": "ZDEMANDAATENDIDAPCT",
+      "cards": [
+        { "titulo": "Mês atual", "inicio": 0, "fim": 0 },
+        { "titulo": "Mês seguinte", "inicio": 1, "fim": 1 },
+        { "titulo": "Mês seguinte + 3", "inicio": 1, "fim": 4 }
+      ]
+    },
+    {
+      "titulo": "Atendimento da Política de Estoque",
+      "keyFigure": "ZPROJECTEDINVENTORYPCT",
+      "janela": { "inicio": 1, "fim": 4 },
+      "separarPorTipoMaterial": true,
+      "cards": [
+        { "titulo": "Produto Acabado", "grupo": "acabado" },
+        { "titulo": "Insumos", "grupo": "insumos" }
+      ]
+    }
+  ]
+}

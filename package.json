@@ -1,0 +1,18 @@
+{
+  "name": "ibp-supply-diario",
+  "private": true,
+  "type": "module",
+  "description": "agent project: ibp-supply-diario",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "dev": "agent-sdk dev"
+  },
+  "dependencies": {
+    "@grok/agent-sdk": "^0.8.7",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "typescript": "6.0.3"
+  }
+}
